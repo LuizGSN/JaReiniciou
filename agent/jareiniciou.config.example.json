@@ -18,5 +18,9 @@
   ],
   "critical_services": ["Spooler", "Dnscache", "W32Time"],
   "check_print_spooler": true,
-  "check_event_log_hours": 24
+  "check_event_log_hours": 24,
+  "revitalization": {
+    "protected_patterns": [],
+    "approved_patterns": []
+  }
 }
