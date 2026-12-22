@@ -46,6 +46,11 @@ class AgentConfig:
     critical_services: tuple[str, ...] = ("Spooler", "Dnscache", "W32Time")
     check_print_spooler: bool = True
     check_event_log_hours: int = 24
+    # Extra Revitalização policy patterns, on top of the built-in defaults
+    # (protected: Bitdefender/GLPI/Shift/Protheus WebAgent; approved standard:
+    # Office 2013/TightVNC/Chrome/MicroSIP).
+    revitalization_protected_patterns: tuple[str, ...] = ()
+    revitalization_approved_patterns: tuple[str, ...] = ()
 
 
 def _validate_identifier(value: Any, field_name: str) -> str:
@@ -196,6 +201,23 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
         168,
     )
 
+    revitalization_raw = raw.get("revitalization", {})
+    if not isinstance(revitalization_raw, dict):
+        raise ConfigError("revitalization must be an object")
+
+    def _parse_patterns(field_name: str) -> tuple[str, ...]:
+        value = revitalization_raw.get(field_name, [])
+        if not isinstance(value, list):
+            raise ConfigError(f"revitalization.{field_name} must be a list")
+        patterns: list[str] = []
+        for item in value[:50]:
+            if not isinstance(item, str) or not item.strip() or len(item.strip()) > 80:
+                raise ConfigError(
+                    f"revitalization.{field_name} entries must be non-empty strings up to 80 chars"
+                )
+            patterns.append(item.strip())
+        return tuple(patterns)
+
     return AgentConfig(
         unit_code=unit_code,
         server_url=server_url,
@@ -210,4 +232,6 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
         critical_services=critical_services,
         check_print_spooler=check_spooler,
         check_event_log_hours=event_hours,
+        revitalization_protected_patterns=_parse_patterns("protected_patterns"),
+        revitalization_approved_patterns=_parse_patterns("approved_patterns"),
     )

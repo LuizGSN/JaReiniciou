@@ -4,15 +4,18 @@
 
 **JáReiniciou?** *(internamente `jareiniciou`)* é uma plataforma criada para acelerar a triagem de chamados de **Suporte Técnico (N1/N2)** e dar visibilidade proativa sobre a saúde das estações de trabalho.
 
-Combina um **agente CLI em Python** — diagnóstico da estação (relatórios offline em **HTML** e **JSON**) e **operações de suporte** pelo menu do agente — com um **backend REST em Node.js + PostgreSQL** e um **dashboard web em React + TypeScript**.
+Combina um **agente CLI em Python** — diagnóstico da estação (relatórios offline em **HTML** e **JSON**), **menu inicial navegável**, **manutenção guiada para máquinas antigas** e **operações de suporte** — com um **backend REST em Node.js + PostgreSQL** e um **dashboard web em React + TypeScript**.
 
 ## ✨ Funcionalidades
 
 ### Agente (estação Windows)
 
 - **Diagnóstico completo** com Health Score (0–100): uptime, CPU, RAM, disco, rede/gateway/DNS, ping, portas TCP, spooler e filas de impressoras, serviços críticos, top processos por RAM e eventos críticos do Windows (24h)
-- **Operações de suporte** pelo menu do agente: cleanup, flush de DNS, inventário de hardware, setup profile, reset do spooler e limpeza de drivers órfãos
-- **Relatórios offline** em HTML standalone e JSON versionado, prontos para anexar em chamados
+- **Menu inicial navegável** ao rodar só `jareiniciou`: linha atual destacada, confirmação antes de cada opção e feedback com tempo decorrido enquanto a ação roda
+- **Manutenção guiada da estação** para computadores antigos: mede antes/depois, propõe itens **seguro / revisar / não mexer**, seleção item a item com caixas `[x]`, confirmação final, log por item e resumo detalhado para colar no GLPI
+- **Proteções de frota corporativa**: componentes protegidos nunca viram candidatos, pastas estruturais/perfil/AppData/Windows não são excluíveis diretamente, Windows 7 é só detectado com recomendação de atualização/troca e a limpeza do Component Store usa DISM oficial sem `/ResetBase`
+- **Operações de suporte** pelo menu: limpeza segura, flush de DNS, reset do spooler e limpeza de drivers órfãos de impressão
+- **Relatórios offline** em HTML standalone, JSON versionado e resumo para chamado, prontos para anexar ou colar no GLPI
 - **Modo `--sanitize`** para mascarar hostname, IPs internos e caminhos de usuário (privacidade/LGPD)
 - **Execução portátil** via pasta de rede (SMB), sem instalar Python em cada estação, com sincronização automática dos relatórios para o dashboard
 
@@ -42,7 +45,7 @@ Estação Windows (Python CLI) ──▶ report.html (anexo offline em chamados)
 ### Módulos
 
 1. **`agent/` (Python 3.12+):**
-   - Diagnóstico com cálculo determinístico de **Health Score (0–100)** e operações de suporte acionáveis pelo menu do agente.
+   - Diagnóstico com cálculo determinístico de **Health Score (0–100)**, menu inicial navegável, manutenção guiada com score próprio e operações de suporte acionáveis pelo menu do agente.
    - Verificações: Uptime, CPU, RAM, Espaço em Disco, Interfaces/Gateway/DNS, Ping ICMP, Portas TCP configuráveis, Status do **Print Spooler**, Filas de Impressoras, Serviços Críticos, Top Processos por RAM (sem ler linha de comando) e agregação de Eventos Críticos do Windows (24h).
    - Modo `--sanitize` para mascarar hostname (hash determinístico), IPs internos e caminhos de usuário (`C:\Users\<USER>`), atendendo boas práticas de privacidade/LGPD.
    - Gera `report.html` standalone (XSS-safe com `html.escape`) e `report.json` versionado (`schema_version: "1.0.0"`).
@@ -135,6 +138,15 @@ jareiniciou run --unit RECEP-01 --sanitize
 
 # Execução com envio direto para a API
 jareiniciou run --unit RECEP-01 --upload --server http://localhost:4000 --api-key SUA_CHAVE
+
+# Menu inicial navegável (diagnóstico, manutenção guiada e correções rápidas)
+jareiniciou
+
+# Manutenção guiada: só medir/propor, sem executar
+jareiniciou revitalize --dry-run --sanitize
+
+# Manutenção guiada: escolher itens aprovados com caixas [x]
+jareiniciou revitalize --sanitize
 ```
 
 #### 4. Uso via Pasta de Rede (SMB / Executável Portátil Windows)
@@ -191,6 +203,7 @@ cd frontend && npm run lint && npm test && npm run build
 - Nenhum comando externo no agente usa `shell=True`; entradas do arquivo de configuração são validadas por regex e limites numéricos.
 - Todos os textos exibidos no relatório HTML offline passam por `html.escape`.
 - Nenhuma linha de comando de processos ou conteúdo bruto de Event Log é coletada.
+- Na manutenção guiada, nada vem pré-marcado; itens “revisar” não são marcados em massa, itens “não mexer” não são selecionáveis e toda execução passa por confirmação final com log por item.
 - Todos os exemplos e dados de `seed:demo` utilizam estações e unidades fictícias.
 
 ---
